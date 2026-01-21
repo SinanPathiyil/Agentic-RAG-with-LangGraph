@@ -1,0 +1,53 @@
+from fastapi import FastAPI, UploadFile, File, HTTPException
+from pydantic import BaseModel
+import uvicorn
+import os
+from typing import List
+from backend.ingestion import process_pdf, ingest_to_weaviate
+from backend.agent import run_agent
+
+app = FastAPI(title="Agentic RAG API")
+
+class QueryRequest(BaseModel):
+    query: str
+
+class QueryResponse(BaseModel):
+    answer: str
+    sub_questions: List[str]
+    context_used: List[str]
+
+@app.get("/")
+async def root():
+    return {"message": "Agentic RAG API is running"}
+
+@app.post("/ingest")
+async def ingest_document(file: UploadFile = File(...)):
+    if not file.filename.endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files are supported.")
+        
+    file_path = os.path.join("documents", file.filename)
+    os.makedirs("documents", exist_ok=True)
+    with open(file_path, "wb") as f:
+        f.write(await file.read())
+    
+    try:
+        docs = process_pdf(file_path)
+        ingest_to_weaviate(docs)
+        return {"message": f"Successfully ingested {file.filename}", "chunks": len(docs)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/query", response_model=QueryResponse)
+async def query_system(request: QueryRequest):
+    try:
+        result = run_agent(request.query)
+        return QueryResponse(
+            answer=result["answer"],
+            sub_questions=result["sub_questions"],
+            context_used=result["retrieved_contexts"]
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8000)

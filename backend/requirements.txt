@@ -1,0 +1,16 @@
+langchain
+langchain-community
+langchain-weaviate
+langgraph
+fastapi
+uvicorn
+pydantic
+python-multipart
+unstructured[all-docs]
+weaviate-client
+ragas
+ollama
+pandas
+tabulate
+pdf2image
+pytesseract
