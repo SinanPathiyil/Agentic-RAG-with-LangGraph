@@ -3,8 +3,8 @@ from pydantic import BaseModel
 import uvicorn
 import os
 from typing import List
-from backend.ingestion import process_pdf, ingest_to_weaviate
-from backend.agent import run_agent
+from ingestion import process_pdf, ingest_to_weaviate
+from agent import run_agent
 
 app = FastAPI(title="Agentic RAG API")
 
@@ -25,8 +25,11 @@ async def ingest_document(file: UploadFile = File(...)):
     if not file.filename.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are supported.")
         
-    file_path = os.path.join("documents", file.filename)
-    os.makedirs("documents", exist_ok=True)
+    # Use the documents folder at project root, not in backend
+    documents_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "documents")
+    file_path = os.path.join(documents_dir, file.filename)
+    os.makedirs(documents_dir, exist_ok=True)
+    
     with open(file_path, "wb") as f:
         f.write(await file.read())
     

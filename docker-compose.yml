@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   weaviate:
-    image: semitechnologies/weaviate:1.24.1
+    image: semitechnologies/weaviate:1.27.0
     ports:
       - "8080:8080"
       - "50051:50051"
@@ -13,6 +13,7 @@ services:
       DEFAULT_VECTORIZER_MODULE: 'none'
       ENABLE_MODULES: ''
       CLUSTER_HOSTNAME: 'node1'
+
 
   backend:
     build:
@@ -31,6 +32,8 @@ services:
       - weaviate
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+
   # Optional: Ollama container if not running on host
   # ollama:
   #   image: ollama/ollama

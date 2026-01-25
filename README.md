@@ -50,3 +50,22 @@ Run the evaluation script to see Ragas metrics:
 ```bash
 docker-compose exec backend python evaluation.py
 ```
+
+```
+Task1
+├─ backend
+│  ├─ agent.py
+│  ├─ Dockerfile
+│  ├─ evaluation.py
+│  ├─ ingestion.py
+│  ├─ main.py
+│  ├─ requirements.txt
+│  └─ __pycache__
+├─ data
+├─ docker-compose.yml
+├─ documents
+├─ notebooks
+├─ README.md
+└─ tests
+
+```

@@ -26,7 +26,7 @@ embeddings = OllamaEmbeddings(model=EMBEDDING_MODEL, base_url=OLLAMA_URL)
 
 # Vector Store setup (Internal retrieval function)
 def get_retriever():
-    client = weaviate.Client(url=WEAVIATE_URL)
+    client = weaviate.connect_to_local()
     vector_store = WeaviateVectorStore(client=client, index_name="DocumentRetrieval", text_key="text", embedding=embeddings)
     return vector_store.as_retriever()
 
@@ -49,7 +49,7 @@ def retrieve_contexts(state: AgentState):
     retriever = get_retriever()
     all_contexts = []
     for sub_q in state["sub_questions"]:
-        docs = retriever.get_relevant_documents(sub_q)
+        docs = retriever.invoke(sub_q)  # CHANGED THIS LINE
         all_contexts.extend([doc.page_content for doc in docs])
     
     # Deduplicate contexts

@@ -52,7 +52,8 @@ def ingest_to_weaviate(docs):
     ollama_url = os.getenv("OLLAMA_URL", "http://localhost:11434")
     embedding_model = os.getenv("EMBEDDING_MODEL", "nomic-embed-text")
     
-    client = weaviate.Client(url=weaviate_url)
+    import weaviate.classes as wvc
+    client = weaviate.connect_to_local()
     embeddings = OllamaEmbeddings(model=embedding_model, base_url=ollama_url)
     
     vector_store = WeaviateVectorStore.from_documents(
