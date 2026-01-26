@@ -33,27 +33,69 @@ def get_retriever():
 # Node 1: Decompose Query
 def decompose_query(state: AgentState):
     prompt = ChatPromptTemplate.from_template(
-        "Decompose the following complex user query into 2-3 simple, atomic sub-questions that need to be answered to address the query fully.\n"
-        "Query: {query}\n"
-        "Return the sub-questions as a bulleted list."
+        """You are a query decomposition expert. Break down the following complex query into 2-4 simple, atomic sub-questions.
+
+Rules:
+1. Each sub-question should address ONE specific aspect
+2. Sub-questions should be independent and answerable separately
+3. Together, they should cover all aspects of the original query
+4. Format: Return ONLY the sub-questions, one per line, numbered
+
+Original Query: {query}
+
+Sub-questions:
+1."""
     )
     chain = prompt | llm
     response = chain.invoke({"query": state["query"]})
-    # Parse sub-questions (simple split for demonstration)
-    sub_qs = [q.strip() for q in response.split("\n") if q.strip() and (q.strip().startswith("-") or q.strip()[0].isdigit())]
-    if not sub_qs: sub_qs = [state["query"]]
+    
+    # Better parsing
+    lines = response.strip().split('\n')
+    sub_qs = []
+    
+    for line in lines:
+        line = line.strip()
+        # Remove numbering, bullets, dashes
+        line = line.lstrip('0123456789.-•*) ')
+        if len(line) > 10 and '?' in line:  # Must be a question
+            sub_qs.append(line)
+    
+    # If decomposition failed or only got 1 question, manually decompose
+    if len(sub_qs) <= 1:
+        # Fallback: Try to split compound questions
+        query = state["query"]
+        if " and " in query.lower():
+            parts = query.split(" and ")
+            sub_qs = [p.strip() + "?" if not p.strip().endswith("?") else p.strip() for p in parts]
+        else:
+            # Last resort: use original query
+            sub_qs = [query]
+    
+    print(f"🔍 Decomposed into {len(sub_qs)} sub-questions: {sub_qs}")
     return {"sub_questions": sub_qs}
 
 # Node 2: Retrieve Contexts
 def retrieve_contexts(state: AgentState):
     retriever = get_retriever()
     all_contexts = []
-    for sub_q in state["sub_questions"]:
-        docs = retriever.invoke(sub_q)  # CHANGED THIS LINE
-        all_contexts.extend([doc.page_content for doc in docs])
     
-    # Deduplicate contexts
-    unique_contexts = list(set(all_contexts))
+    print(f"\n📚 Retrieving contexts for {len(state['sub_questions'])} sub-questions...")
+    for i, sub_q in enumerate(state["sub_questions"], 1):
+        print(f"  {i}. {sub_q[:60]}...")
+        docs = retriever.invoke(sub_q)
+        contexts_for_subq = [doc.page_content for doc in docs]
+        print(f"     → Retrieved {len(contexts_for_subq)} contexts")
+        all_contexts.extend(contexts_for_subq)
+    
+    # Deduplicate contexts while preserving order
+    seen = set()
+    unique_contexts = []
+    for ctx in all_contexts:
+        if ctx not in seen:
+            seen.add(ctx)
+            unique_contexts.append(ctx)
+    
+    print(f"\n✅ Total unique contexts: {len(unique_contexts)}")
     return {"retrieved_contexts": unique_contexts}
 
 # Node 3: Synthesize Answer
